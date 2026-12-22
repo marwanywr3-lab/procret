@@ -123,3 +123,9 @@ dialog::backdrop{background:#0009}
 [data-mode=dark] .mode i{transform:translateX(30px)}
 [data-mode=dark] .mode .ic:first-of-type{color:var(--ui-fg)}
 [data-mode=dark] .mode .ic:last-of-type{color:var(--ui-on)}
+
+/* أزرار الإضافة السريعة */
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.quick button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:11px 4px;border:1px solid var(--ui-line);border-radius:14px;background:var(--ui-bg);cursor:pointer;font-size:12px}
+.quick button:hover{border-color:var(--ui-ac)}
+.quick .ic{font-size:20px}

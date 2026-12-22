@@ -8,6 +8,29 @@ const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return
 const api=async(path,opt={})=>{const r=await fetch(API+path,{...opt,headers:{'content-type':'application/json',...(opt.headers||{})}});
   const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'server');e.status=r.status;throw e}return j};
 
+// ===== المنصات: المستخدم يكتب رقمه أو اسم حسابه والرابط يتكون لحاله =====
+const at=base=>v=>base+encodeURIComponent(v.replace(/^@+/,''));
+const digits=v=>{let n=v.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g,'').replace(/^00/,'');return /^05\d{8}$/.test(n)?'966'+n.slice(1):n};
+const NUM=['رقم الجوال','05xxxxxxxx'],USER=['اسم الحساب','username'];
+const P={
+ whatsapp:['واتساب',NUM,v=>'https://wa.me/'+digits(v)],
+ instagram:['انستقرام',USER,at('https://instagram.com/')],
+ x:['إكس',USER,at('https://x.com/')],
+ snapchat:['سناب شات',USER,at('https://snapchat.com/add/')],
+ tiktok:['تيك توك',USER,at('https://tiktok.com/@')],
+ youtube:['يوتيوب',USER,at('https://youtube.com/@')],
+ telegram:['تيليجرام',USER,at('https://t.me/')],
+ threads:['ثريدز',USER,at('https://threads.net/@')],
+ facebook:['فيسبوك',USER,at('https://facebook.com/')],
+ github:['GitHub',USER,at('https://github.com/')],
+ twitch:['تويتش',USER,at('https://twitch.tv/')],
+ kick:['كيك',USER,at('https://kick.com/')],
+ phone:['اتصال',NUM,v=>'tel:+'+digits(v)],
+ mail:['إيميل',['الإيميل','name@example.com'],v=>'mailto:'+v],
+};
+// لو لصق رابط كامل نخليه مثل ما هو
+const toUrl=(k,v)=>{v=(v||'').trim();if(!v)return '';if(/^(https?:|mailto:|tel:)/i.test(v))return v;if(v.includes('/'))return 'https://'+v;return P[k]?P[k][2](v):v};
+
 // ===== القوالب الجاهزة =====
 const BASE={dir:'rtl',bgType:'gradient',bg:'#f2f2f2',bg2:'#cfcfcf',angle:160,fg:'#0a0a0a',btn:'#ffffff',btnfg:'#0a0a0a',accent:'#1c1c1c',btnStyle:'fill',layout:'list',radius:18,gap:12,width:480,avatarShape:'circle',avatarSize:104,ring:true,align:'center',font:'IBM Plex Sans Arabic',fontSize:16,btnPad:16,anim:'rise',dim:30,bgImage:'',hideBrand:false};
 const PRESETS={
@@ -26,7 +49,7 @@ const PRESETS={
 };
 const sample=()=>({title:'اسمك هنا',bio:'نبذة قصيرة عنك',status:'',avatar:'',cover:'',theme:{...BASE},blocks:[
  {type:'link',title:'موقعي',note:'',url:'',icon:'globe'},
- {type:'link',title:'تواصل معي',note:'',url:'',icon:'whatsapp'},
+ {type:'link',platform:'whatsapp',handle:'',title:'واتساب',note:'',url:'',icon:'whatsapp'},
  {type:'socials',items:[{icon:'instagram',url:''},{icon:'x',url:''},{icon:'tiktok',url:''}]}]});
 
 // ===== صفحة منشورة =====
@@ -86,7 +109,7 @@ function editor(){
     search.oninput=fill;fill();dlg.append(search,grid,btn('إغلاق','ghost',()=>dlg.close()));dlg.onclose=()=>dlg.remove();document.body.append(dlg);dlg.showModal();
   }
 
-  const TYPES={link:['زر رابط','link'],socials:['أيقونات تواصل','users'],heading:['عنوان','pen-tool'],text:['نص','file-text'],image:['صورة','image'],divider:['فاصل','zap']};
+  const TYPES={link:['زر رابط','link'],socials:['صف أيقونات','users'],heading:['عنوان','pen-tool'],text:['نص','file-text'],image:['صورة','image'],divider:['فاصل','zap']};
   function blockCard(b,i){
     const c=el('div','card'),head=el('div','chead');c.draggable=openBlock!==i;
     c.ondragstart=e=>e.dataTransfer.setData('text/plain',i);c.ondragover=e=>e.preventDefault();
@@ -97,7 +120,11 @@ function editor(){
     c.append(head);if(openBlock!==i)return c;
     const body=el('div','cbody');c.append(body);
     if(b.type==='link'){
-      body.append(input(b,'title','عنوان الزر'),input(b,'url','الرابط',{ph:'https://…',ltr:true,max:600}),input(b,'note','وصف صغير (اختياري)'),
+      const p=P[b.platform];let dest;
+      if(p){const i=el('input');i.dir='ltr';i.value=b.handle||'';i.placeholder=p[1][1];i.maxLength=200;if(p[1]===NUM)i.inputMode='tel';
+        i.oninput=()=>{b.handle=i.value;b.url=toUrl(b.platform,i.value);changed()};dest=field(p[1][0],i)}
+      else dest=input(b,'url','الرابط',{ph:'https://…',ltr:true,max:600});
+      body.append(dest,input(b,'title','عنوان الزر'),input(b,'note','وصف صغير (اختياري)'),
         btn(b.icon?'غيّر الأيقونة':'اختر أيقونة','ghost',()=>iconPicker(b.icon,v=>{b.icon=v;draw();changed()}),b.icon||'sparkles'));
       const l=el('label','tg'),x=el('input');x.type='checkbox';x.checked=!!b.featured;x.onchange=()=>{b.featured=x.checked;changed()};l.append(x,el('span',null,'زر مميز (يلمع)'));body.append(l);
       if(b.color){const r=el('div','two');r.append(colorF(b,'color','لون الزر'),colorF(b,'textColor','لون الكتابة'));body.append(r,btn('رجّع لون القالب','ghost',()=>{delete b.color;delete b.textColor;draw();changed()}))}
@@ -105,9 +132,10 @@ function editor(){
     }else if(b.type==='heading')body.append(input(b,'title','العنوان'));
     else if(b.type==='text')body.append(input(b,'title','النص',{area:true,max:1000}));
     else if(b.type==='image')body.append(imageF(b,'src','الصورة',900),input(b,'title','وصف الصورة'));
-    else if(b.type==='socials'){b.items||=[];b.items.forEach((x,k)=>{const r=el('div','row');const inp=el('input');inp.dir='ltr';inp.value=x.url||'';inp.placeholder=x.icon+' url';inp.oninput=()=>{x.url=inp.value;changed()};
-        r.append(btn('','ghost',()=>iconPicker(x.icon,v=>{if(v)x.icon=v;draw();changed()}),x.icon),inp,btn('✕','mini',()=>{b.items.splice(k,1);draw();changed()}));body.append(r)});
-      body.append(btn('أضف أيقونة','ghost',()=>iconPicker('',v=>{if(v){b.items.push({icon:v,url:''});draw();changed()}})))}
+    else if(b.type==='socials'){b.items||=[];b.items.forEach((x,k)=>{const r=el('div','row');const inp=el('input');inp.dir='ltr';const p=P[x.icon];inp.value=x.handle??x.url??'';inp.placeholder=p?p[1][0]:'الرابط';inp.setAttribute('aria-label',(p?p[0]:x.icon)+' '+inp.placeholder);inp.maxLength=200;
+        inp.oninput=()=>{x.handle=inp.value;x.url=toUrl(x.icon,inp.value);changed()};
+        r.append(btn('','ghost',()=>iconPicker(x.icon,v=>{if(v){x.icon=v;x.url=toUrl(v,x.handle??x.url)}draw();changed()}),x.icon),inp,btn('✕','mini',()=>{b.items.splice(k,1);draw();changed()}));body.append(r)});
+      body.append(btn('أضف أيقونة','ghost',()=>iconPicker('',v=>{if(v){b.items.push({icon:v,handle:'',url:''});draw();changed()}})))}
     else body.append(el('p','hint','خط فاصل بين العناصر'));
     return c;
   }
@@ -116,8 +144,11 @@ function editor(){
     const out=[input(d(),'title','الاسم',{max:60}),input(d(),'bio','النبذة',{area:true,max:300}),input(d(),'status','شارة الحالة (اختياري)',{ph:'متاح للعمل',max:40}),
       imageF(d(),'avatar','صورتك',320),imageF(d(),'cover','غلاف فوق الصفحة',900),el('h3',null,'محتوى الصفحة')];
     d().blocks.forEach((b,i)=>out.push(blockCard(b,i)));
-    const add=el('div','chips add');Object.entries(TYPES).forEach(([k,[n,ic]])=>add.append(btn(n,'',()=>{const b={type:k,title:''};if(k==='link')b.icon='link';if(k==='socials')b.items=[];d().blocks.push(b);openBlock=d().blocks.length-1;draw();changed()},ic)));
-    out.push(el('h3',null,'أضف'),add);return out;
+    const add=el('div','chips add');Object.entries(TYPES).forEach(([k,[n,ic]])=>add.append(btn(n,'',()=>{const b={type:k,title:''};if(k==='link')b.icon='link';if(k==='socials')b.items=['instagram','x','snapchat','tiktok'].map(icon=>({icon,handle:'',url:''}));d().blocks.push(b);openBlock=d().blocks.length-1;draw();changed()},ic)));
+    const quick=el('div','quick');
+    Object.entries(P).forEach(([k,[n]])=>quick.append(btn(n,'',()=>{d().blocks.push({type:'link',platform:k,handle:'',title:n,note:'',url:'',icon:k});openBlock=d().blocks.length-1;draw();changed();
+      const c=panel.querySelectorAll('.card')[openBlock];c.scrollIntoView({block:'center'});c.querySelector('input').focus({preventScroll:true})},k)));
+    out.push(el('h3',null,'أضف حساب أو وسيلة تواصل'),quick,el('h3',null,'أضف عنصر'),add);return out;
   }
   function themeTab(){
     const g=el('div','presets');Object.entries(PRESETS).forEach(([n,p])=>{const full={...BASE,...p};const b=btn(n,'preset',()=>{st.data.theme={...full,dir:t().dir,hideBrand:t().hideBrand,bgImage:t().bgImage};draw();changed()});
