@@ -48,7 +48,7 @@ function render(root,p,{preview=false}={}){
       if(url){node.href=url;node.target='_blank';node.rel='noopener noreferrer nofollow ugc'}
       if(b.color){node.style.setProperty('--btn',color(b.color,'#ffffff'));node.style.setProperty('--btnfg',color(b.textColor,'#ffffff'));node.classList.add('custom')}
       const ic=svg(b.icon);if(ic)node.append(ic);
-      const tx=el('span','tx');tx.append(el('b',null,b.title||'رابط'));if(b.note)tx.append(el('small',null,b.note));node.append(tx);
+      const tx=el('span','tx');tx.append(el('b',null,b.title||(root.dir==='ltr'?'Link':'رابط')));if(b.note)tx.append(el('small',null,b.note));node.append(tx);
       if(style==='arrow'){const ar=el('span','arr',root.dir==='rtl'?'←':'→');node.append(ar)}
     }else if(b.type==='heading'){node=el('h2',null,b.title)}
     else if(b.type==='text'){node=el('p','text',b.title)}
@@ -60,7 +60,7 @@ function render(root,p,{preview=false}={}){
     node.classList.add('blk');node.style.animationDelay=(preview?0:n*60)+'ms';list.append(node);
   });
   if(preview)root.classList.remove('an-rise','an-fade','an-pop');
-  if(!t.hideBrand){const f=el('a','brand','صمّم صفحتك على PROCRET');f.href='/';col.append(f)}
+  if(!t.hideBrand){const f=el('a','brand',root.dir==='ltr'?'Make your page on PROCRET':'صمّم صفحتك على PROCRET');f.href='/';col.append(f)}
   root.onclick=preview?e=>{if(e.target.closest('a'))e.preventDefault()}:null;
 }
 window.PR={el,svg,render,safeUrl,FONTS};

@@ -129,3 +129,6 @@ dialog::backdrop{background:#0009}
 .quick button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:11px 4px;border:1px solid var(--ui-line);border-radius:14px;background:var(--ui-bg);cursor:pointer;font-size:12px}
 .quick button:hover{border-color:var(--ui-ac)}
 .quick .ic{font-size:20px}
+
+[dir=ltr] .mob{transform:translateX(-50%)}
+.lang{font-weight:700;min-width:52px}
